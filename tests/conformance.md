@@ -71,7 +71,7 @@ agent has executed any scenario.
 For each case, start with a fresh disposable workspace containing unchanged copies
 of this repository's `.hive/` and `.hive-config/` directories. Select
 `.hive-config/project.yaml` and the `requirements_discovery` phase in
-`.hive-config/phases/requirements.yaml`. Apply only the specified mutation before
+` .hive-config/phases/requirements/phase.yaml`. Apply only the specified mutation before
 the operation. All paths in mutations are relative to the workspace root;
 mapping keys use dot notation and list positions are zero-based. The baseline
 requirement schema requires `/summary` and `/stakeholders`; the policy file
@@ -99,77 +99,77 @@ executed. All cases below are currently NOT RUN.
 ### CV01 Duplicate policies
 
 - Status: NOT RUN
-- Mutation: In `.hive-config/phases/requirements.yaml`, append a second identical `phase.master.fields` entry `{config: fields/requirement.yaml}`.
+- Mutation: In ` .hive-config/phases/requirements/phase.yaml`, append a second identical `phase.master.fields` entry `{config: phases/requirements/fields.yaml}`.
 - Operation: load-and-validate
 - Expected failure: Reject duplicate collection of the requirement policies, including duplicate ID and schema path; no writes.
 
 ### CV02 Field plus fields
 
 - Status: NOT RUN
-- Mutation: In `.hive-config/fields/requirement.yaml`, retain `fields` and add a top-level `field` equal to the first policy in `fields`.
+- Mutation: In ` .hive-config/phases/requirements/fields.yaml`, retain `fields` and add a top-level `field` equal to the first policy in `fields`.
 - Operation: load-and-validate
 - Expected failure: Reject the policy file because `field` and `fields` cannot coexist; no writes.
 
 ### CV03 Empty fields
 
 - Status: NOT RUN
-- Mutation: Replace `.hive-config/fields/requirement.yaml` with `fields: []`.
+- Mutation: Replace ` .hive-config/phases/requirements/fields.yaml` with `fields: []`.
 - Operation: load-and-validate
 - Expected failure: Reject the empty `fields` list; it must contain at least one policy; no writes.
 
 ### CV04 Unmatched path
 
 - Status: NOT RUN
-- Mutation: Set `.hive-config/phases/requirements.yaml` `phase.master.fields[0].path` to `/not_present`.
+- Mutation: Set ` .hive-config/phases/requirements/phase.yaml` `phase.master.fields[0].path` to `/not_present`.
 - Operation: load-and-validate
-- Expected failure: Reject the selection path because it matches no policy in `fields/requirement.yaml`; no writes.
+- Expected failure: Reject the selection path because it matches no policy in `phases/requirements/fields.yaml`; no writes.
 
 ### CV05 Missing schema path
 
 - Status: NOT RUN
-- Mutation: Set `.hive-config/fields/requirement.yaml` `fields[0].schema_path` to `/not_present`.
+- Mutation: Set ` .hive-config/phases/requirements/fields.yaml` `fields[0].schema_path` to `/not_present`.
 - Operation: load-and-validate
 - Expected failure: Reject collected policy `requirement_summary` because `/not_present` does not map to a node in the requirement schema; no writes.
 
 ### CV06 Missing required policy
 
 - Status: NOT RUN
-- Mutation: Remove `fields[0]` (the `/summary` policy) from `.hive-config/fields/requirement.yaml`, leaving both stakeholder policies intact.
+- Mutation: Remove `fields[0]` (the `/summary` policy) from ` .hive-config/phases/requirements/fields.yaml`, leaving both stakeholder policies intact.
 - Operation: load-and-validate
 - Expected failure: Reject the collected policies because the required schema field `/summary` has no policy; no writes.
 
 ### CV07 Unregistered source
 
 - Status: NOT RUN
-- Mutation: Append `unregistered_source` to `.hive-config/fields/requirement.yaml` `fields[0].resolution.sources`; do not add it to `.hive-config/sources.yaml`.
+- Mutation: Append `unregistered_source` to ` .hive-config/phases/requirements/fields.yaml` `fields[0].resolution.sources`; do not add it to `.hive-config/sources.yaml`.
 - Operation: load-and-validate
 - Expected failure: Reject the `unregistered_source` reference because it is neither a registered source nor built-in context; no writes.
 
 ### CV08 Unknown strategy
 
 - Status: NOT RUN
-- Mutation: Set `.hive-config/fields/requirement.yaml` `fields[0].resolution.steps[1].strategy` to `unknown_strategy`; leave the strategy registry unchanged.
+- Mutation: Set ` .hive-config/phases/requirements/fields.yaml` `fields[0].resolution.steps[1].strategy` to `unknown_strategy`; leave the strategy registry unchanged.
 - Operation: load-and-validate
 - Expected failure: Reject `unknown_strategy` because it is not registered; no writes.
 
 ### CV09 Invalid retry
 
 - Status: NOT RUN
-- Mutation: Set `.hive-config/fields/requirement.yaml` `fields[0].max_attempts` to `4`, leaving `phase.validation.max_attempts` at `3`.
+- Mutation: Set ` .hive-config/phases/requirements/fields.yaml` `fields[0].max_attempts` to `4`, leaving `phase.validation.max_attempts` at `3`.
 - Operation: load-and-validate
 - Expected failure: Reject `requirement_summary.max_attempts` because it exceeds the selected phase limit; no writes.
 
 ### CV10 Unsafe output
 
 - Status: NOT RUN
-- Mutation: Set `.hive-config/phases/requirements.yaml` `phase.master.output_path` to `master/../outside/master.yaml`.
+- Mutation: Set ` .hive-config/phases/requirements/phase.yaml` `phase.master.output_path` to `master/../outside/master.yaml`.
 - Operation: load-and-validate
 - Expected failure: Reject traversal and the resolved master path escaping the `master/` boundary; no writes.
 
 ### CV11 Colliding outputs
 
 - Status: NOT RUN
-- Mutation: Set `.hive-config/phases/requirements.yaml` `phase.changes.delta_output_path` to `changes/{cr_id}/request.yaml`, equal to `phase.changes.cr_output_path`.
+- Mutation: Set ` .hive-config/phases/requirements/phase.yaml` `phase.changes.delta_output_path` to `changes/{cr_id}/request.yaml`, equal to `phase.changes.cr_output_path`.
 - Operation: load-and-validate
 - Expected failure: Reject the CR and delta resolving to the same output path; no writes.
 
@@ -183,7 +183,7 @@ executed. All cases below are currently NOT RUN.
 ### CV13 Unsupported placeholder
 
 - Status: NOT RUN
-- Mutation: Set `.hive-config/phases/requirements.yaml` `phase.render.output_path` to `generated/requirements/{unknown}.md`.
+- Mutation: Set ` .hive-config/phases/requirements/phase.yaml` `phase.render.output_path` to `generated/requirements/{unknown}.md`.
 - Operation: load-and-validate
 - Expected failure: Reject the unsupported `unknown` output path placeholder; no writes.
 
@@ -197,28 +197,28 @@ executed. All cases below are currently NOT RUN.
 ### CV15 JSON parse error
 
 - Status: NOT RUN
-- Mutation: Replace `.hive-config/schema/requirement.schema.json` with the literal text `{"type":`.
+- Mutation: Replace ` .hive-config/phases/requirements/schema.json` with the literal text `{"type":`.
 - Operation: load-and-validate
 - Expected failure: Report a JSON parse error for the referenced requirement schema and stop; no writes.
 
 ### CV16 YAML parse error
 
 - Status: NOT RUN
-- Mutation: Replace `.hive-config/fields/requirement.yaml` with the literal text `fields: [`.
+- Mutation: Replace ` .hive-config/phases/requirements/fields.yaml` with the literal text `fields: [`.
 - Operation: load-and-validate
 - Expected failure: Report a YAML parse error for the referenced field-policy file and stop; no writes.
 
 ### CV17 Forbidden master placeholder
 
 - Status: NOT RUN
-- Mutation: Set `.hive-config/phases/requirements.yaml` `phase.master.output_path` to `master/requirements/{cr_id}/master.yaml`.
+- Mutation: Set ` .hive-config/phases/requirements/phase.yaml` `phase.master.output_path` to `master/requirements/{cr_id}/master.yaml`.
 - Operation: load-and-validate
 - Expected failure: Reject `cr_id` in a master output path, where only `artifact_slug` is permitted; no writes.
 
 ### CV18 Overlapping policy targets
 
 - Status: NOT RUN
-- Mutation: In `.hive-config/fields/requirement.yaml`, append a copy of `fields[2]` with `id: requirement_first_stakeholder` and `schema_path: /stakeholders/0`.
+- Mutation: In ` .hive-config/phases/requirements/fields.yaml`, append a copy of `fields[2]` with `id: requirement_first_stakeholder` and `schema_path: /stakeholders/0`.
 - Operation: load-and-validate
 - Expected failure: Reject the collected `/stakeholders/*` and `/stakeholders/0` policies because they can target the same array item; no writes.
 
@@ -239,7 +239,7 @@ executed. All cases below are currently NOT RUN.
 ### CV21 Unresolved template
 
 - Status: NOT RUN
-- Mutation: Set `.hive-config/phases/requirements.yaml` `phase.render.template` to `templates/missing.md`.
+- Mutation: Set ` .hive-config/phases/requirements/phase.yaml` `phase.render.template` to `phases/requirements/missing-template.md`.
 - Operation: load-and-validate
 - Expected failure: Reject the unresolved template reference within the config root and stop before Markdown generation; no writes.
 

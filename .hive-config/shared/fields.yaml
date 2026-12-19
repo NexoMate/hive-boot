@@ -1,0 +1,85 @@
+fields:
+  - id: project_name
+    schema_path: /project/name
+    required: true
+    meaning: Project name confirmed by the human.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Identify the project name from allowed evidence, state the source, and ask the human to confirm or correct it. Do not invent a name.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: project_goal
+    schema_path: /project/goal
+    required: true
+    meaning: The core goal and value of the project.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Rewrite the user's description clearly and concretely, then confirm the project goal. Do not invent scope.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: project_how_it_runs
+    schema_path: /project/how_it_runs
+    required: false
+    meaning: How the project is expected to run or be used.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Capture how the project runs from allowed evidence; ask one focused question if unclear.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: development_conventions
+    schema_path: /development_conventions
+    required: false
+    meaning: Project-wide development conventions.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Record confirmed project-wide conventions only; do not invent conventions.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: development_conventions_item
+    schema_path: /development_conventions/*
+    required: false
+    meaning: One project-wide convention.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Record one confirmed convention as a factual string.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: constraints
+    schema_path: /constraints
+    required: false
+    meaning: Project-wide constraints.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Record confirmed constraints only; do not invent constraints.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: constraints_item
+    schema_path: /constraints/*
+    required: false
+    meaning: One project-wide constraint.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Record one confirmed constraint as a factual string.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2

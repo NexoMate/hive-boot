@@ -4,16 +4,16 @@ phase:
   artifact_name: requirement
   master:
     format: yaml
-    schema: schema/requirement.schema.json
+    schema: phases/requirements/schema.json
     output_path: master/requirements/{artifact_slug}/master.yaml
     fields:
-      - config: fields/requirement.yaml
+      - config: phases/requirements/fields.yaml
   changes:
-    delta_policy: changes/requirement.yaml
+    delta_policy: phases/requirements/delta-policy.yaml
     cr_output_path: changes/{cr_id}/request.yaml
     delta_output_path: changes/{cr_id}/deltas/{delta_id}.yaml
   render:
-    template: templates/requirement.md
+    template: phases/requirements/template.md
     output_path: generated/requirements/{artifact_slug}.md
     format: markdown
   diagrams:

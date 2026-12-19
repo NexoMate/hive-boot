@@ -1,0 +1,20 @@
+phase:
+  id: getting_started
+  name: Getting Started
+  artifact_name: phase_context
+  master:
+    format: json
+    schema: phases/getting-started/schema.json
+    output_path: master/context/phases/getting-started.json
+    fields:
+      - config: phases/getting-started/fields.yaml
+  changes:
+    delta_policy: phases/getting-started/delta-policy.yaml
+    cr_output_path: changes/{cr_id}/request.yaml
+    delta_output_path: changes/{cr_id}/deltas/{delta_id}.yaml
+  render:
+    template: phases/getting-started/template.md
+    output_path: generated/context/phases/getting-started.md
+    format: markdown
+  validation:
+    max_attempts: 2

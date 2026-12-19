@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Shared Project Context",
+  "type": "object",
+  "properties": {
+    "project": {
+      "type": "object",
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "goal": {"type": "string", "minLength": 1},
+        "how_it_runs": {"type": "string"}
+      },
+      "required": ["name", "goal"],
+      "additionalProperties": false
+    },
+    "development_conventions": {"type": "array", "items": {"type": "string"}},
+    "constraints": {"type": "array", "items": {"type": "string"}}
+  },
+  "required": ["project"],
+  "additionalProperties": false
+}

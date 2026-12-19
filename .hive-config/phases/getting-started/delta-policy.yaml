@@ -1,0 +1,10 @@
+delta_policy:
+  target_artifact: phase_context
+  allowed_operations: [add, replace, remove]
+  allowed_paths: ['', /phase, /phase/id, /phase/name, /phase/goal, /project_summary, /phases, /phases/*, /phases/*/id, /phases/*/name, /phases/*/purpose, /phases/*/goal, /phases/*/acceptance, /phases/*/acceptance/*, /phases/*/depends_on, /phases/*/depends_on/*, /phases/*/artifacts, /phases/*/artifacts/*, /phases/*/artifacts/*/id, /phases/*/artifacts/*/path, /phases/*/artifacts/*/description, /phases/*/required_properties, /phases/*/required_properties/*, /phases/*/required_properties/*/id, /phases/*/required_properties/*/description, /phases/*/required_properties/*/required]
+  rules:
+    - Each delta identifies its target artifact and stable master path, a base revision or explicit absent-master marker, and a unique delta ID and path for every version including replacements.
+    - Only the listed operations and artifact-instance paths are allowed; array wildcard paths match numeric existing or valid insertion indices, and '-' means append only for add. Replace and remove require an existing concrete index and reject '-'. Reject unknown operations, paths and unsafe traversal.
+    - Root creation requires an absent-master base and a single root add containing the full object; root replace and remove are forbidden.
+    - Propose changes without mutating master; require explicit human approval bound to the exact delta, targets and bases before apply. Never apply unapproved or changed mutations.
+    - Validate the whole candidate against the phase context schema and all applicable rules, and recheck paths and base revision under the required guard before writing. Stop on conflict, invalidity or unavailable safe publication capability.

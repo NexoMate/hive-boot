@@ -51,6 +51,13 @@ the field sources, policies and criteria, without overriding framework safety
 invariants. Resolve each value from permitted evidence or one focused human
 question; do not invent values.
 
+Use a phase-oriented config layout: each phase owns its components under
+`.hive-config/phases/<phase-name>/` (`phase.yaml`, `schema.json`, `fields.yaml`,
+`delta-policy.yaml`, `template.md`, optional `artifacts/`). Shared project-wide
+context lives under `.hive-config/shared/` and is stored separately from phase
+context (`master/context/shared.json` vs `master/context/phases/<phase>.json`).
+Each artifact declares its own output paths in `phase.yaml`.
+
 An existing artifact-only project can explicitly request workflow opt-in.
 Propose the independent workflow files and a `project.workflow` update to its
 existing project descriptor together, preserving existing fields and artifacts;

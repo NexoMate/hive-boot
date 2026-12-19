@@ -48,6 +48,8 @@ trỏ vào config root đã chọn. Dự án được tùy chỉnh schema, ngu�
 chí nhưng không thể vô hiệu hóa invariant an toàn. Mỗi field cần bằng chứng
 được phép hoặc một câu hỏi tập trung; không tự bịa giá trị.
 
+Layout config theo phase: mỗi phase có thành phần riêng trong `.hive-config/phases/<ten-phase>/` (`phase.yaml`, `schema.json`, `fields.yaml`, `delta-policy.yaml`, `template.md`, tùy chọn `artifacts/`). Context chung nằm riêng ở `.hive-config/shared/` và lưu tách biệt với context theo phase (`master/context/shared.json`, `master/context/phases/<phase>.json`). Mỗi artifact khai báo output path của chính nó trong `phase.yaml`.
+
 Dự án chỉ dùng artifact có thể yêu cầu bật workflow một cách tường minh.
 Đề xuất các file workflow độc lập cùng thay đổi `project.workflow` trong
 project descriptor hiện có, giữ nguyên các field và artifact hiện tại; vẫn áp
