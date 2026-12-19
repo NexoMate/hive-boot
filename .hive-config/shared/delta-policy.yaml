@@ -1,0 +1,10 @@
+delta_policy:
+  target_artifact: shared_context
+  allowed_operations: [add, replace, remove]
+  allowed_paths: ['', /project, /project/name, /project/goal, /project/how_it_runs, /development_conventions, /development_conventions/*, /constraints, /constraints/*]
+  rules:
+    - Each delta identifies its target artifact and stable master path, a base revision or explicit absent-master marker, and a unique delta ID and path for every version including replacements.
+    - Only the listed operations and artifact-instance paths are allowed; array wildcard paths match numeric existing or valid insertion indices, and '-' means append only for add. Replace and remove require an existing concrete index and reject '-'. Reject unknown operations, paths and unsafe traversal.
+    - Root creation requires an absent-master base and a single root add containing the full object; root replace and remove are forbidden.
+    - Propose changes without mutating master; require explicit human approval bound to the exact delta, targets and bases before apply. Never apply unapproved or changed mutations.
+    - Validate the whole candidate against the shared context schema and all applicable rules, and recheck paths and base revision under the required guard before writing. Stop on conflict, invalidity or unavailable safe publication capability.

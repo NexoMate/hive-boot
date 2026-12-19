@@ -7634,7 +7634,7 @@ function withFilesystemError(label, operation) {
   }
 }
 function safeSegment(value) {
-  return value.length > 0 && value !== "." && value !== ".." && !/[\/\\\0]/u.test(value) && !/[\u0000-\u001f\u007f]/u.test(value);
+  return value.length > 0 && value !== "." && value !== ".." && !/[\\/\\\\\0]/u.test(value) && !/[\u0000-\u001f\u007f]/u.test(value);
 }
 function isWithin(parent, candidate) {
   const relative = import_node_path.default.relative(parent, candidate);

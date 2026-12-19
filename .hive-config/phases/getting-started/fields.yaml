@@ -1,0 +1,272 @@
+fields:
+  - id: phase_identity
+    schema_path: /phase
+    required: true
+    meaning: Identity of the getting-started phase.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Use getting_started as the default initial phase. Confirm its goal from the clarified project description.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_id
+    schema_path: /phase/id
+    required: true
+    meaning: Stable id for getting-started phase.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Set to "getting_started" unless the human explicitly requests a different id.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_name
+    schema_path: /phase/name
+    required: true
+    meaning: Human-facing phase name.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Use "Getting Started" unless the human provides a confirmed name.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_goal
+    schema_path: /phase/goal
+    required: true
+    meaning: Why this phase exists.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Capture the goal of clarifying project context and defining phases/properties.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: project_summary
+    schema_path: /project_summary
+    required: true
+    meaning: Rewritten, clear project description.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Rewrite the user's description clearly and concretely for the project context. After each rewritten answer, run the context JSON script before continuing.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phases
+    schema_path: /phases
+    required: true
+    meaning: Project phases to run after initial getting-started.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Define the project phases with dependencies, artifacts/output paths, and required properties to resolve per phase.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item
+    schema_path: /phases/*
+    required: true
+    meaning: One project phase definition.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Capture one phase with clear purpose and concrete required properties. Do not invent phases.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_id
+    schema_path: /phases/*/id
+    required: true
+    meaning: Phase id.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Use a stable kebab-case phase id.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_name
+    schema_path: /phases/*/name
+    required: true
+    meaning: Phase name.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Capture a short human-facing name.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_purpose
+    schema_path: /phases/*/purpose
+    required: true
+    meaning: What the phase clarifies or produces.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Capture the phase purpose from confirmed evidence.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_goal
+    schema_path: /phases/*/goal
+    required: true
+    meaning: Why this phase exists.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: >-
+            Capture the confirmed reason this phase exists from allowed evidence.
+            State the phase goal clearly without inventing scope or benefits.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_acceptance
+    schema_path: /phases/*/acceptance
+    required: true
+    meaning: Acceptance criteria for this phase.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: >-
+            Capture confirmed criteria that show this phase is complete. Criteria
+            are descriptive checks evaluated with permitted evidence and human
+            approval, never executable commands; do not invent criteria.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_acceptance_item
+    schema_path: /phases/*/acceptance/*
+    required: true
+    meaning: One acceptance criterion for this phase.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: >-
+            Capture one confirmed, traceable, non-empty acceptance criterion
+            from allowed evidence without adding invented detail.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_depends_on
+    schema_path: /phases/*/depends_on
+    required: true
+    meaning: Phase dependencies.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Record confirmed phase dependencies; use an empty list when none.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_artifacts
+    schema_path: /phases/*/artifacts
+    required: true
+    meaning: Artifacts produced by the phase.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Record each artifact and its output path.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_artifact
+    schema_path: /phases/*/artifacts/*
+    required: true
+    meaning: One phase artifact.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Capture artifact id, output path, and description when known.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_artifact_id
+    schema_path: /phases/*/artifacts/*/id
+    required: true
+    meaning: Artifact id.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Use a stable artifact id.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_artifact_path
+    schema_path: /phases/*/artifacts/*/path
+    required: true
+    meaning: Artifact output path.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Record the output path for this artifact.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_required_properties
+    schema_path: /phases/*/required_properties
+    required: true
+    meaning: Properties this phase must resolve.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: List the properties/fields that must be clarified in this phase.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_required_property
+    schema_path: /phases/*/required_properties/*
+    required: true
+    meaning: One required property.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Capture property id, description, and whether required.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_required_property_id
+    schema_path: /phases/*/required_properties/*/id
+    required: true
+    meaning: Property id.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Use a stable property id.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2
+  - id: phase_item_required_property_description
+    schema_path: /phases/*/required_properties/*/description
+    required: true
+    meaning: Property description.
+    resolution:
+      sources: [user_prompt, project_context]
+      steps:
+        - action: instruction
+          instruction: Describe what must be clarified for this property.
+      on_missing: needs_human
+      on_conflict: needs_human
+    max_attempts: 2

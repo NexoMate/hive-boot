@@ -881,17 +881,17 @@ examples:
       policies and the phase schema satisfy the catalog contract.
     config_only:
       context: >-
-        fields/requirement.yaml contains valid policies loaded in file order.
+        phases/requirements/fields.yaml contains valid policies loaded in file order.
       entry:
-        config: fields/requirement.yaml
+        config: phases/requirements/fields.yaml
     selected_policy:
       context: >-
-        fields/shared.yaml contains exactly one policy with schema_path
-        /summary, which maps to /properties/summary in the phase schema.
+        shared/fields.yaml contains exactly one policy with schema_path
+        /project/name, which maps to /properties/project/properties/name in the phase schema.
         This entry selects it.
       entry:
-        config: fields/shared.yaml
-        path: /summary
+        config: shared/fields.yaml
+        path: /project/name
   resolution_steps:
     context: >-
       A field.resolution.steps fragment, not catalog section keys. The strategy

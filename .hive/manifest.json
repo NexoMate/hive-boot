@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "name": "Hive artifact framework",
-  "frameworkVersion": "0.0.4",
+  "frameworkVersion": "0.0.5",
   "projectConfiguration": {
     "defaultRoot": ".hive-config/",
     "ownership": "Project-owned configuration; not included in the framework bundle."
@@ -182,6 +182,16 @@
           "path": ".hive/scripts/validate-checkpoint.cjs",
           "kind": "node-script",
           "purpose": "Standalone validator for artifact and onboarding checkpoint schemas and workspace identity."
+        },
+        {
+          "path": ".hive/scripts/write-context-json.cjs",
+          "kind": "node-script",
+          "purpose": "Append a clarified user-description entry to the scoped context.json log under ~temp."
+        },
+        {
+          "path": ".hive/scripts/write-artifact.cjs",
+          "kind": "node-script",
+          "purpose": "Apply an approved, validated artifact manifest to nested JSON/YAML masters under a guarded write."
         }
       ]
     },

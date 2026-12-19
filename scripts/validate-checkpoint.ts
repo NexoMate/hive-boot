@@ -41,7 +41,7 @@ function safeSegment(value: string): boolean {
   return value.length > 0 &&
     value !== '.' &&
     value !== '..' &&
-    !/[\/\\\0]/u.test(value) &&
+    !/[\\/\\\\\0]/u.test(value) &&
     !/[\u0000-\u001f\u007f]/u.test(value);
 }
 

@@ -7,6 +7,7 @@ import path from 'node:path';
 import yaml from 'js-yaml';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
+import { instancePointerToSchemaPointer, instancePointerOverlaps, resolveLocalRef } from '../.hive/runtime/resolver';
 
 const ROOT = path.resolve(__dirname, '..');
 const ADAPTERS = ['github-copilot', 'claude', 'cursor', 'kiro'];
@@ -146,12 +147,85 @@ scenario('getting-started confirms project name and validates context checkpoint
     '--kind context',
     'before restoring or continuing',
     'node.js is unavailable or validation fails',
+    'resolve getting-started properties',
+    'new project',
+    'existing config',
+    'goal',
+    'acceptance',
+    'do not write directly',
   ]) {
     assert.ok(text.includes(term), term);
   }
 });
 
+scenario('getting-started documents guarded artifact apply', () => {
+  const skill = rootRead('.hive/skills/getting-started/SKILL.md').toLowerCase();
+  for (const term of ['write-artifact', 'apply manifest', 'approved', 'validated']) {
+    assert.ok(skill.includes(term), `skill is missing ${term}`);
+  }
+  const example = rootRead('docs/examples/getting-started-resolved-context.md').toLowerCase();
+  assert.ok(example.includes('write-artifact'));
+  assert.ok(example.includes('not a master') || example.includes('không phải master'));
+});
+
 // Catalog, invariant, and field policy contracts
+scenario('getting-started phase context includes goal and acceptance', () => {
+  const schema = JSON.parse(rootRead('.hive-config/phases/getting-started/schema.json'));
+  const validate = makeAjv().compile(schema);
+  const candidate = {
+    phase: {id: 'getting_started', name: 'Getting Started', goal: 'Clarify project context and define phases.'},
+    project_summary: 'A project using Hive Boots.',
+    phases: [{
+      id: 'requirements_discovery',
+      name: 'Requirements Discovery',
+      purpose: 'Clarify what the project must deliver.',
+      goal: 'Make requirements explicit before design.',
+      depends_on: ['getting_started'],
+      artifacts: [{id: 'requirement', path: 'master/requirements/{artifact_slug}/master.yaml'}],
+      required_properties: [{id: 'summary', description: 'Concise purpose and scope.'}],
+      acceptance: ['Requirement master validates against its project-owned schema.'],
+    }],
+  };
+  assert.equal(validate(candidate), true, JSON.stringify(validate.errors));
+
+  const missingGoal = structuredClone(candidate) as any;
+  delete missingGoal.phases[0].goal;
+  assert.equal(validate(missingGoal), false);
+
+  const emptyAcceptance = structuredClone(candidate) as any;
+  emptyAcceptance.phases[0].acceptance = [];
+  assert.equal(validate(emptyAcceptance), false);
+
+  const policies = projectYaml('phases/getting-started/fields.yaml').fields as any[];
+  for (const schemaPath of ['/phases/*/goal', '/phases/*/acceptance']) {
+    const policy = policies.find(item => item.schema_path === schemaPath);
+    assert.ok(policy, `missing policy for ${schemaPath}`);
+    assert.equal(typeof policy.meaning, 'string');
+    assert.deepEqual(policy.resolution.sources, ['user_prompt', 'project_context']);
+    assert.ok(policy.resolution.steps.length > 0);
+    assert.equal(policy.resolution.on_missing, 'needs_human');
+    assert.equal(policy.resolution.on_conflict, 'needs_human');
+    assert.ok(policy.max_attempts <= 2);
+    assert.ok(resolveLocalRef(schema, `#${instancePointerToSchemaPointer(schemaPath, schema)}`));
+  }
+  const paths = ['/phases/*/purpose', '/phases/*/goal', '/phases/*/acceptance'];
+  for (const [index, left] of paths.entries()) {
+    for (const right of paths.slice(index + 1)) {
+      assert.equal(instancePointerOverlaps(left, right, schema), false, `${left} overlaps ${right}`);
+    }
+  }
+
+  const deltaPolicy = projectYaml('phases/getting-started/delta-policy.yaml').delta_policy;
+  for (const path of ['/phases/*/goal', '/phases/*/acceptance', '/phases/*/acceptance/*']) {
+    assert.ok(deltaPolicy.allowed_paths.includes(path), `missing delta path ${path}`);
+  }
+
+  const template = rootRead('.hive-config/phases/getting-started/template.md').toLowerCase();
+  assert.ok(template.includes('goal'));
+  assert.ok(template.includes('acceptance'));
+  assert.ok(template.includes('stop without writing'));
+});
+
 scenario('catalog declares artifact contract sections', () => {
   const catalog = loadYaml('.hive/config-definitions/catalog.yaml');
   for (const section of ['project', 'phase', 'master', 'changes', 'render', 'field', 'source', 'strategy']) {
@@ -405,7 +479,7 @@ scenario('publish output contract rejects unsafe boundaries', () => {
 
 // Project example, field policy, and delta policy
 scenario('example phase uses separate master, delta and render outputs', () => {
-  const phase = loadYaml('.hive-config/phases/requirements.yaml').phase;
+  const phase = loadYaml('.hive-config/phases/requirements/phase.yaml').phase;
   assert.equal(phase.master.format, 'yaml');
   assert.ok(phase.master.output_path.startsWith('master/'));
   assert.ok(phase.changes.delta_output_path.startsWith('changes/'));
@@ -413,7 +487,7 @@ scenario('example phase uses separate master, delta and render outputs', () => {
 });
 
 scenario('requirement template rejects missing placeholders', () => {
-  const text = rootRead('.hive-config/templates/requirement.md').toLowerCase();
+  const text = rootRead('.hive-config/phases/requirements/template.md').toLowerCase();
   for (const term of ['missing', 'stop', 'unknown or malformed placeholders', 'validated master']) assert.ok(text.includes(term), term);
 });
 
@@ -422,14 +496,14 @@ scenario('artifact spec uses current multi-policy example', () => {
   assert.ok(!text.includes('fields/summary.yaml'));
   assert.ok(!text.includes('fields/stakeholders.yaml'));
   const normalized = text.split(/\r?\n/).map(line => line.trim()).join('\n');
-  assert.ok(normalized.includes('master.fields:\n- config: fields/requirement.yaml'));
+  assert.ok(normalized.includes('master.fields:\n- config: phases/requirements/fields.yaml'));
 });
 
 scenario('example project phases and outputs are explicit', () => {
   const project = projectYaml('project.yaml').project;
   assert.equal(project.config_root, '.hive-config/');
-  const requirement = projectYaml('phases/requirements.yaml').phase;
-  const knowledge = projectYaml('phases/knowledge.yaml').phase;
+  const requirement = projectYaml('phases/requirements/phase.yaml').phase;
+  const knowledge = projectYaml('phases/knowledge/phase.yaml').phase;
   assert.equal(requirement.master.output_path, 'master/requirements/{artifact_slug}/master.yaml');
   assert.equal(requirement.render.output_path, 'generated/requirements/{artifact_slug}.md');
   assert.equal(knowledge.master.format, 'json');
@@ -462,7 +536,7 @@ scenario('project knowledge strategy declares scoped permissions', () => {
 });
 
 scenario('requirement summary permits knowledge fallback', () => {
-  const policy = projectYaml('fields/requirement.yaml').fields[0];
+  const policy = projectYaml('phases/requirements/fields.yaml').fields[0];
   assert.deepEqual(policy.resolution.sources, ['user_prompt', 'project_context', 'project_knowledge']);
   assert.deepEqual(policy.resolution.steps.map((step: any) => step.action), ['instruction', 'strategy', 'instruction']);
   assert.equal(policy.resolution.steps[1].strategy, 'lookup_project_knowledge');
@@ -484,8 +558,8 @@ scenario('delta contract describes operation semantics', () => {
 });
 
 scenario('example delta policies are declarative and scoped', () => {
-  for (const name of ['requirement', 'knowledge']) {
-    const policy = projectYaml(`changes/${name}.yaml`).delta_policy;
+  for (const [name, file] of [['requirement', 'phases/requirements/delta-policy.yaml'], ['knowledge', 'phases/knowledge/delta-policy.yaml']]) {
+    const policy = projectYaml(file).delta_policy;
     assert.equal(policy.target_artifact, name);
     assert.deepEqual(policy.allowed_operations, ['add', 'replace', 'remove']);
     assert.ok(policy.allowed_paths.length > 0);
@@ -510,7 +584,7 @@ scenario('multi-target delta contract is scoped per target', () => {
 });
 
 scenario('example independent knowledge copies are not framework symlinks', () => {
-  const projectFile = projectRef('schema/knowledge.schema.json');
+  const projectFile = projectRef('phases/knowledge/schema.json');
   const frameworkFile = path.join(ROOT, '.hive/defaults/knowledge.schema.json');
   assert.notEqual(projectFile, frameworkFile);
   assert.ok(!fs.lstatSync(projectFile).isSymbolicLink());
@@ -692,10 +766,11 @@ const staticContractFiles = [
   '.hive/skills/artifact/SKILL.md', '.hive/skills/getting-started/SKILL.md',
   '.hive/defaults/knowledge.schema.json', '.hive/defaults/knowledge-fields.yaml',
   '.hive/strategies/project-knowledge.yaml', '.hive-config/project.yaml',
-  '.hive-config/phases/requirements.yaml', '.hive-config/phases/knowledge.yaml',
-  '.hive-config/fields/requirement.yaml', '.hive-config/fields/knowledge.yaml',
-  '.hive-config/changes/requirement.yaml', '.hive-config/changes/knowledge.yaml',
-  '.hive-config/templates/requirement.md', 'tests/conformance.md',
+  '.hive-config/phases/requirements/phase.yaml', '.hive-config/phases/knowledge/phase.yaml',
+  '.hive-config/phases/requirements/fields.yaml', '.hive-config/phases/knowledge/fields.yaml',
+  '.hive-config/phases/requirements/delta-policy.yaml', '.hive-config/phases/knowledge/delta-policy.yaml',
+  '.hive-config/phases/requirements/template.md', '.hive-config/phases/knowledge/template.md',
+  '.hive-config/shared/phase.yaml', '.hive-config/phases/getting-started/phase.yaml', 'tests/conformance.md',
 ];
 for (const relativePath of staticContractFiles) {
   scenario(`static contract file exists: ${relativePath}`, () => {
@@ -704,15 +779,15 @@ for (const relativePath of staticContractFiles) {
 }
 
 scenario('project example opts into diagrams coherently', () => {
-  const phase: any = projectYaml('phases/requirements.yaml');
+  const phase: any = projectYaml('phases/requirements/phase.yaml');
   assert.equal(phase.phase.diagrams.output_path, 'diagrams/{artifact_slug}/{diagram_id}.md');
-  const schema = JSON.parse(fs.readFileSync(projectRef('schema/requirement.schema.json'), 'utf8'));
+  const schema = JSON.parse(fs.readFileSync(projectRef('phases/requirements/schema.json'), 'utf8'));
   assert.ok(schema.properties.diagrams && schema.$defs.diagramRef, 'optional diagrams with local def');
   assert.ok(!schema.required.includes('diagrams'));
   validate(schema, { summary: 's', stakeholders: ['u'], diagrams: [{ id: 'login-flow', title: 'Login', path: 'diagrams/login/login-flow.md', format: 'mermaid', digest: { algorithm: 'sha256', value: 'b'.repeat(64) } }] });
-  const policy: any = projectYaml('changes/requirement.yaml');
+  const policy: any = projectYaml('phases/requirements/delta-policy.yaml');
   assert.ok(policy.delta_policy.allowed_paths.includes('/diagrams'));
-  const fields: any = projectYaml('fields/requirement.yaml');
+  const fields: any = projectYaml('phases/requirements/fields.yaml');
   assert.ok(fields.fields.some((f: any) => f.schema_path === '/diagrams'));
   for (const p of ['.hive/README.md', '.hive/readme.vi.md']) assert.ok(rootRead(p).includes('diagram-ref.schema.json'), p);
 });

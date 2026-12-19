@@ -4,16 +4,16 @@ phase:
   artifact_name: knowledge
   master:
     format: json
-    schema: schema/knowledge.schema.json
+    schema: phases/knowledge/schema.json
     output_path: master/knowledge/project.json
     fields:
-      - config: fields/knowledge.yaml
+      - config: phases/knowledge/fields.yaml
   changes:
-    delta_policy: changes/knowledge.yaml
+    delta_policy: phases/knowledge/delta-policy.yaml
     cr_output_path: changes/{cr_id}/request.yaml
     delta_output_path: changes/{cr_id}/deltas/{delta_id}.yaml
   render:
-    template: templates/knowledge.md
+    template: phases/knowledge/template.md
     output_path: generated/knowledge/project.md
     format: markdown
   validation:
