@@ -17,7 +17,9 @@ bootstrap:
     required. Keep shared field policies and schemas in .hive-config/shared/.
     Put phase-specific field semantics in each phase fields.yaml using meaning,
     quality_criteria and validation.semantic_rules; JSON Schema remains
-    authoritative. Treat TDD as descriptive test-first guidance across
+    authoritative. Place the project knowledge artifact configuration in
+    .hive-config/knowledge/, at the same level as .hive-config/phases/ rather
+    than inside it. Treat TDD as descriptive test-first guidance across
     implementation and testing, not as a separate phase by default. Create no
     getting-started master; submit all configuration through the reviewed
     configuration proposal workflow.

@@ -108,8 +108,8 @@ function createManifest(packageRoot, agentIds) {
   const root = path.resolve(packageRoot);
   const manifest = collectHiveFiles(root);
   const defaults = [
-    ['.hive/defaults/knowledge.schema.json', '.hive-config/schema/knowledge.schema.json'],
-    ['.hive/defaults/knowledge-fields.yaml', '.hive-config/fields/knowledge.yaml'],
+    ['.hive/defaults/knowledge.schema.json', '.hive-config/knowledge/schema.json'],
+    ['.hive/defaults/knowledge-fields.yaml', '.hive-config/knowledge/fields.yaml'],
   ];
 
   for (const [source, destination] of defaults) {
