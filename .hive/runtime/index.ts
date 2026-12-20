@@ -204,6 +204,7 @@ export function verifyApprovedDelta(approvalId: string, approval: ApprovedDelta 
 
 function readJsonFile(filePath: string, fallback: JsonValue): JsonValue { try { return JSON.parse(fs.readFileSync(filePath, 'utf8')) as JsonValue; } catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return fallback; throw error; } }
 function fsyncDirectory(directory: string): void {
+  if (process.platform === 'win32') return;
   const descriptor = fs.openSync(directory, 'r');
   try { fs.fsyncSync(descriptor); } finally { fs.closeSync(descriptor); }
 }
@@ -247,7 +248,7 @@ function acquireLock(lockPath: string): void {
   fs.mkdirSync(path.dirname(lockPath), { recursive: true }); const deadline = Date.now() + 5000;
   while (true) { try { fs.mkdirSync(lockPath); return; } catch (error) { const code = (error as NodeJS.ErrnoException).code; if (code !== 'EEXIST') throw error; if (Date.now() >= deadline) throw new Error('timed out acquiring local advisory lock'); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20); } }
 }
-function fsyncFile(filePath: string): void { const descriptor = fs.openSync(filePath, 'r'); fs.fsyncSync(descriptor); fs.closeSync(descriptor); }
+function fsyncFile(filePath: string): void { const descriptor = fs.openSync(filePath, 'r+'); try { fs.fsyncSync(descriptor); } finally { fs.closeSync(descriptor); } }
 
 export function guardedWrite(writes: Record<string, JsonValue | string>, guards: Record<string, string> = {}, lockPath?: string, encodings: Record<string, BufferEncoding> = {}, options: GuardedWriteOptions = {}): Record<string, string> {
   if (!lockPath) throw new TypeError('lock_path is required');

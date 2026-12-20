@@ -1,6 +1,6 @@
 ---
 name: getting-started
-description: Run the default initial getting-started phase to clarify project context and define phases/properties through the artifact workflow.
+description: Use when a new or unclear project needs SDLC workflow configuration, shared context fields, or phase-specific field policies.
 ---
 
 # Getting Started
@@ -23,66 +23,35 @@ node .hive/scripts/write-context-json.cjs \
 
 The script appends to `~temp/<user-scope>/<run-id>/context.json` (scoped, local, non-master). It is only a clarification log; it does not write an artifact master. Master output is written only in the publish apply step by `.hive/scripts/write-artifact.cjs --manifest @<path>`. That script accepts an approved, validated apply manifest binding the approved digest, canonical snapshot, target paths/formats/bases, dependencies and an operation record under `~temp/<user-scope>/<run-id>/`; it writes JSON/YAML payloads to nested master paths under a guarded, best-effort atomic apply. Do not pass raw resolved properties to it and do not write directly to master; a digest, base, dependency, boundary or lock mismatch stops the apply, and any uncertainty must be reported rather than claimed successful. Never store secrets/credentials; if input contains secrets, ask for sanitized input and stop.
 
-## Resolve getting-started properties
+## Propose SDLC phase configuration
 
-When acting on the `getting_started` artifact, resolve properties in this order:
+Use getting-started to propose project-owned workflow and phase configuration. Do not create a `getting-started.json` master or publish configuration through artifact CR/delta.
 
-1. Load and validate the catalog, invariants, project config, phase schema, field policies, delta policy, source registry, strategy registry and template. Stop on invalid config; do not silently repair it.
-2. Confirm shared project context first (`project.name`, `project.goal`, how it runs, conventions, constraints) through the separate shared artifact. Do not copy shared fields into phase context.
-3. Map the user's own words to the needed properties; do not ask the user to write those properties/field names. Rewrite their description into `project_summary` in clear plain language (facts only). If the wording is ambiguous, brainstorm with the user until it is specific before writing a candidate value, and run the context JSON script after each clarified answer before continuing.
-4. Resolve `phases[]` one field at a time: `id`, `name`, `purpose`, `goal`, `depends_on`, `artifacts`, `required_properties` and `acceptance`. Infer the target field from the conversation, but never invent values. Every phase must have a confirmed goal and acceptance criteria.
-5. Validate each candidate, then validate the whole `phase_context` artifact. Missing or conflicting evidence sets `needs_human`; never invent phases, goals, dependencies or criteria.
-6. Propose a CR/delta with the exact base or absent-master marker. Do not write directly to master. Obtain human approval bound to the exact immutable snapshot, recheck bases and dependencies, then apply only under verified guards. Build Markdown only on request from the validated master.
-7. If evidence becomes unavailable, a base changes or safety capability is uncertain, stop and ask a human; never replay an uncertain action or claim an uncertain apply succeeded.
+1. Read `.hive/config-definitions/config.yaml`, the catalog, invariants and selected config root. Validate the project descriptor, workflow config, schemas, field policies, source registry, strategy registry, references and output paths. Invalid project descriptor, workflow config, schema, field policy, registry, reference or output path blocks onboarding. Stop and ask the human before proposing changes. Never silently repair, substitute defaults, or treat invalid config as absent.
+2. Confirm the project name and shared project context first. Resolve shared fields through the separate shared config and artifact flow. Keep shared context data in its configured shared master; do not copy shared field definitions or policies into phase configuration.
+3. Elicit project-specific SDLC phases from the user's words. Treat examples such as requirements, design, implementation and testing as candidates until confirmed. Ask one focused question at a time. Confirm each phase's goal, purpose, dependencies, artifacts and output paths, required properties, quality gates and acceptance criteria. Never invent them. Do not infer dependencies from phase order or familiar SDLC conventions.
 
-Field meanings to preserve:
+Do not draft workflow entries while required values are unresolved. Return confirmed facts, unresolved fields and one focused question. Do not fill arrays with guesses, use placeholder paths, or invent YAML keys. After confirmation, follow exact keys and structure from the validated project schema and catalog.
 
-| Field | Meaning |
-|---|---|
-| `purpose` | What the phase clarifies or produces. |
-| `goal` | Why the phase exists; its concrete value. This is not the same as `purpose`. |
-| `depends_on` | IDs of prerequisite phases; use `[]` when none are confirmed. |
-| `artifacts` | Artifacts the phase produces, each with a stable id and configured output path. |
-| `required_properties` | Properties or fields that must be resolved in that phase. |
-| `acceptance` | Descriptive criteria, evaluated with permitted evidence and authorized human approval; never executable commands. |
+4. For each confirmed phase, propose a project workflow entry with its stable id, `depends_on`, artifact references, quality gates and acceptance. Create one project-owned artifact configuration per phase under `.hive-config/phases/<phase-name>/`, with `phase.yaml`, `schema.json`, `fields.yaml`, `delta-policy.yaml`, `template.md` and required artifact configs. Each artifact declares its own output paths.
+5. Define each phase field with its own `meaning`. Add `quality_criteria` and `validation.semantic_rules` when the field needs them. JSON Schema remains authoritative for structure, types and requiredness. Semantic rules cannot weaken schema, evidence, approval or safety requirements. If meaning or semantic validation is unclear, ask the human and block that field.
+6. Keep common field schemas and policies in `.hive-config/shared/fields.yaml`. A phase `fields.yaml` may use `context.include` only with a valid reference supported by the project schema. Do not copy shared policy IDs, schema paths, meanings, or resolution steps into phase policies. If a shared reference is missing or ambiguous, stop and ask; do not invent a reference format.
+7. Apply TDD across implementation and testing phases: require a test-first cycle with a failing test for the expected reason, implementation that passes it, and refactoring that keeps tests passing. Criteria are descriptive, never commands. Do not create a separate TDD phase unless the human confirms it. Do not claim automatic verification. Never claim a test ran without evidence.
+8. Missing or conflicting evidence sets `needs_human`. Keep required fields blocked. Omit an optional field only after human confirmation, no conflict, and schema permission.
 
 ### New project
 
-For a new project without configuration, use the framework bootstrap schema and field policies. Propose independent editable project-owned copies of the schema, policies, workflow definition, project descriptor with `project.workflow`, source registry, strategy registry and any required artifact configurations in one configuration proposal. Use an explicit absent-base marker for every absent target and exact bases for existing files. Do not rely on a knowledge master that does not yet exist, and do not write directly to the config root or master. Empty external registries are valid when no external sources or strategies are needed.
+For a new project without config, use framework bootstrap schema and field policies. Propose one complete configuration change containing project descriptor with `project.workflow`, workflow definition/schema/fields, source and strategy registries with descriptor references, shared config, and every confirmed phase's artifact configuration. Use absent-base markers for absent targets and exact bases for existing targets. Validate the complete candidate overlay. Empty external registries are valid when none are needed. Do not depend on a knowledge master that does not exist.
 
 ### Existing config
 
-For an existing config, validate the project-owned schema, policies, phase references, registries and output paths before use. Preserve untouched fields and masters; propose only the changes needed for the resolved phase through the configuration proposal workflow, not artifact CR/delta. Resolve values from field-allowed evidence and focused human questions; keep missing or conflicting fields blocked and never silently repair configuration.
+Validate all relevant project-owned schemas, policies, workflow references, registries and output paths before use. Preserve existing files, fields and masters that are not part of the proposal. Propose only confirmed changes. An existing artifact-only project remains artifact-only unless a human explicitly requests project workflow opt-in; ask before adding `project.workflow`. Never treat invalid config as absent or silently repair it.
+
+### Proposal and apply
+
+Read `.hive/workflow/configuration.yaml`, `.hive/workflow/project-phases.yaml` and the context-run section of `.hive/workflow/lifecycle.yaml`. Propose all configuration changes through the configuration proposal workflow, not artifact CR/delta. Include exact bases, proposed content, complete validation dependencies and results. Do not directly write to `.hive-config/` or apply without authorized human approval and verified guards, isolation, durability and recovery. If a capability or outcome is uncertain, stop and reconcile before retrying.
 
 Never put credentials or secrets in evidence, prompts, checkpoints, configuration, data or generated files. If unsafe input is provided, ask for sanitized input and stop.
-
-## Run the `getting_started` phase (init)
-
-When starting getting-started/init, resolve and produce context in this order (artifact workflow rules apply):
-
-1. **Shared project context (separate, shared across phases)**
-   - Phase config: `.hive-config/shared/phase.yaml`
-   - Resolve fields (name/goal/how it runs/conventions/constraints) via artifact flow.
-   - Output (per artifact): master `master/context/shared.json` (render `generated/context/shared.md`).
-
-2. **Getting-started phase context (this phase, stored per phase)**
-   - Phase config: `.hive-config/phases/getting-started/phase.yaml`
-   - Resolve: clarified `project_summary` + `phases[]` (each phase: id/name/purpose/depends_on/artifacts with output path, required_properties to resolve).
-   - Output (per artifact): master `master/context/phases/getting-started.json` (render `generated/context/phases/getting-started.md`).
-
-Rules: keep shared vs per-phase separate (do not copy shared fields into phase context). Each artifact declares its own output paths in its `phase.yaml`. Do not mutate masters directly; propose CR/delta and follow review/guarded apply (`.hive/workflow/publish.yaml`).
-
-## Project context and workflow configuration
-
-For project context or workflow setup, first read `.hive/config-definitions/config.yaml`, the catalog, invariants, `.hive/workflow/configuration.yaml`, `.hive/workflow/project-phases.yaml` and the context-run section of the lifecycle. If project configuration is absent, use framework bootstrap schema and field policies without requiring a knowledge master, registry or destination to exist. Ask for the selected config root and propose independent project-owned copies of the schema, policies and workflow definition; do not directly write them. If configuration already exists, validate it and its project-owned schema, policies and references before use; preserve untouched fields and never silently repair it.
-
-Use the phase-oriented config layout: each phase owns its components under `.hive-config/phases/<phase-name>/` (`phase.yaml`, `schema.json`, `fields.yaml`, `delta-policy.yaml`, `template.md`, and optional `artifacts/`). Shared project-wide context lives separately under `.hive-config/shared/` and is stored separately (`master/context/shared.json`); phase context outputs are stored per phase (`master/context/phases/<phase>.json`). Each artifact declares its own output paths in its `phase.yaml`.
-
-For a new project without a descriptor, the same proposal must include a project descriptor with `project.workflow` references, the required source and strategy registries and their descriptor references, plus the workflow definition, schema, policies and any required artifact configurations. Use an absent-base marker for each absent file, or the exact base of an existing file; validate the complete candidate overlay. Empty external registries are valid when none are needed. Do not write directly, invent values or rely on a pre-existing knowledge master.
-
-When an existing artifact-only project has no `project.workflow` and a human explicitly requests workflow opt-in, bootstrap the missing workflow schema and policies from the framework. Propose independent project-owned copies and the workflow definition together with an update adding `project.workflow` references to the existing project descriptor; preserve existing fields, artifact configurations and masters. Use exact bases or absent markers and the separate review/apply workflow. Do not opt in implicitly or replace an invalid existing workflow.
-
-Resolve each field using its permitted accessible evidence, honoring project-customized schemas and policies, source authorization, retry limits, optional omission and lifecycle resume/drift rules. Ask one focused question at a time; block missing or conflicting evidence and never invent values. A project workflow phase is distinct from an artifact phase and may have multiple artifacts, outputs, gates and acceptance. Propose all configuration changes, including schema and policy changes, through the separate configuration proposal workflow, not artifact CR/delta. Human approval binds the exact immutable snapshot and complete dependencies; apply only when verified guards, isolation, durability and recovery allow it. Otherwise stop.
 
 Framework-provided saved clarification is shared context for the blocked field and does not require user_prompt in its sources or registry. Safely checkpoint the answer and resume that field after reassessing evidence; this gives no source grants or tool permissions and does not authorize unrelated fields.
 

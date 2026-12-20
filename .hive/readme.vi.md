@@ -12,7 +12,7 @@ Manifest tóm tắt các tài nguyên của framework, không phải cấu hình
 
 ## Cài đặt và thiết lập
 
-Tạo `.hive-config/` thuộc sở hữu dự án và dùng catalog cùng invariants được đóng gói để định nghĩa cấu hình cần thiết. Installer không bao gồm ví dụ project config, phase, policy, template hay registry. Chọn adapter [GitHub Copilot](adapters/github-copilot.md), [Claude](adapters/claude.md), [Cursor](adapters/cursor.md) hoặc [Kiro](adapters/kiro.md); làm theo cách gọi thủ công và kiểm tra quyền truy cập. Hai skill chuẩn `artifact` và `getting-started` vẫn nằm trong `.hive/skills/`. Với agent được chọn, installer tạo hai wrapper skill native mỏng trỏ tới skill chuẩn; chưa xác minh nền tảng có tự phát hiện hoặc nạp chúng hay không.
+Tạo `.hive-config/` thuộc sở hữu dự án và dùng catalog cùng invariants được đóng gói để định nghĩa cấu hình cần thiết. Installer không bao gồm ví dụ project config, phase, policy, template hay registry. Chọn adapter [GitHub Copilot](adapters/github-copilot.md), [Claude](adapters/claude.md), [Cursor](adapters/cursor.md), [Kiro](adapters/kiro.md) hoặc [OpenCode](adapters/opencode.md); làm theo cách gọi thủ công và kiểm tra quyền truy cập. Hai skill chuẩn `artifact` và `getting-started` vẫn nằm trong `.hive/skills/`. Với agent được chọn, installer tạo hai wrapper skill native mỏng trỏ tới skill chuẩn; chưa xác minh nền tảng có tự phát hiện hoặc nạp chúng hay không.
 
 ### Cài đặt bằng GitHub installer
 
@@ -47,6 +47,10 @@ có. Để bật, khai báo `project.workflow` với `definition`, `schema` và 
 trỏ vào config root đã chọn. Dự án được tùy chỉnh schema, nguồn, policy và tiêu
 chí nhưng không thể vô hiệu hóa invariant an toàn. Mỗi field cần bằng chứng
 được phép hoặc một câu hỏi tập trung; không tự bịa giá trị.
+
+Trong onboarding, `getting-started` đề xuất phase SDLC theo dự án sau khi người dùng xác nhận; ví dụ requirements, design, implementation và testing không phải danh sách bắt buộc. Không tạo master `getting-started.json`. Project workflow định nghĩa dependency, output, gate và acceptance; mỗi phase đã xác nhận có artifact config riêng.
+
+Schema và policy cho field dùng chung được định nghĩa một lần trong `.hive-config/shared/`. `fields.yaml` của phase chứa field riêng theo phase cùng semantic tương ứng. Dùng `meaning`, `quality_criteria` và `validation.semantic_rules` khi cần; JSON Schema vẫn là chuẩn về cấu trúc, type và requiredness. TDD là hướng dẫn test-first dạng mô tả xuyên implementation/testing, không phải phase riêng mặc định. Mọi config đi qua workflow đề xuất cấu hình đã review; không ghi trực tiếp.
 
 Layout config theo phase: mỗi phase có thành phần riêng trong `.hive-config/phases/<ten-phase>/` (`phase.yaml`, `schema.json`, `fields.yaml`, `delta-policy.yaml`, `template.md`, tùy chọn `artifacts/`). Context chung nằm riêng ở `.hive-config/shared/` và lưu tách biệt với context theo phase (`master/context/shared.json`, `master/context/phases/<phase>.json`). Mỗi artifact khai báo output path của chính nó trong `phase.yaml`.
 
