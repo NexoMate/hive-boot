@@ -45,6 +45,77 @@ function createLegacyIntegration(project, agentId, contents = priorLegacyContent
   return fullPath;
 }
 
+function writeProjectFile(project, relativePath, content) {
+  const fullPath = path.join(project, relativePath);
+  fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+  fs.writeFileSync(fullPath, content);
+  return fullPath;
+}
+
+function legacyPhasedKnowledgePhase() {
+  return `phase:
+  id: project_knowledge
+  name: Project Knowledge
+  artifact_name: knowledge
+  master:
+    format: json
+    schema: phases/knowledge/schema.json
+    output_path: master/knowledge/project.json
+    fields:
+      - config: phases/knowledge/fields.yaml
+  changes:
+    delta_policy: phases/knowledge/delta-policy.yaml
+    cr_output_path: changes/{cr_id}/request.yaml
+    delta_output_path: changes/{cr_id}/deltas/{delta_id}.yaml
+  render:
+    template: phases/knowledge/template.md
+    output_path: generated/knowledge/project.md
+    format: markdown
+  validation:
+    max_attempts: 2
+`;
+}
+
+function legacyFlatKnowledgePhase() {
+  return `phase:
+  id: project_knowledge
+  name: Project Knowledge
+  artifact_name: knowledge
+  master:
+    format: json
+    schema: schema/knowledge.schema.json
+    output_path: master/knowledge/project.json
+    fields:
+      - config: fields/knowledge.yaml
+  changes:
+    delta_policy: changes/knowledge.yaml
+    cr_output_path: changes/{cr_id}/request.yaml
+    delta_output_path: changes/{cr_id}/deltas/{delta_id}.yaml
+  render:
+    template: templates/knowledge.md
+    output_path: generated/knowledge/project.md
+    format: markdown
+  validation:
+    max_attempts: 2
+`;
+}
+
+function createLegacyPhasedKnowledge(project) {
+  writeProjectFile(project, '.hive-config/phases/knowledge/phase.yaml', legacyPhasedKnowledgePhase());
+  writeProjectFile(project, '.hive-config/phases/knowledge/schema.json', '{"title":"Custom Knowledge"}\n');
+  writeProjectFile(project, '.hive-config/phases/knowledge/fields.yaml', 'fields: []\n');
+  writeProjectFile(project, '.hive-config/phases/knowledge/delta-policy.yaml', 'delta_policy:\n  target_artifact: knowledge\n');
+  writeProjectFile(project, '.hive-config/phases/knowledge/template.md', '# Knowledge\n');
+}
+
+function createLegacyFlatKnowledge(project) {
+  writeProjectFile(project, '.hive-config/phases/knowledge.yaml', legacyFlatKnowledgePhase());
+  writeProjectFile(project, '.hive-config/schema/knowledge.schema.json', '{"title":"Flat Knowledge"}\n');
+  writeProjectFile(project, '.hive-config/fields/knowledge.yaml', 'fields: []\n');
+  writeProjectFile(project, '.hive-config/changes/knowledge.yaml', 'delta_policy:\n  target_artifact: knowledge\n');
+  writeProjectFile(project, '.hive-config/templates/knowledge.md', '# Flat Knowledge\n');
+}
+
 function withProject(callback) {
   const project = fs.mkdtempSync(path.join(projectRoot, '.installer-test-'));
   const cleanup = () => fs.rmSync(project, { recursive: true, force: true });
@@ -303,8 +374,8 @@ test('manifest copies all packaged Hive files and independent knowledge defaults
   assert.ok(destinations.every((destination) => !path.isAbsolute(destination)));
 
   const defaultCopies = [
-    ['.hive/defaults/knowledge.schema.json', '.hive-config/schema/knowledge.schema.json'],
-    ['.hive/defaults/knowledge-fields.yaml', '.hive-config/fields/knowledge.yaml'],
+    ['.hive/defaults/knowledge.schema.json', '.hive-config/knowledge/schema.json'],
+    ['.hive/defaults/knowledge-fields.yaml', '.hive-config/knowledge/fields.yaml'],
   ];
   withProject((project) => {
     for (const [source, destination] of defaultCopies) {
@@ -927,8 +998,8 @@ test('CLI installs selected agents and prints the manual configuration warning',
       assert.equal(fs.existsSync(path.join(project, agentDestinations[agentId])), true);
     }
     assert.equal(fs.existsSync(path.join(project, agentDestinations.claude)), false);
-    assert.equal(fs.existsSync(path.join(project, '.hive-config/schema/knowledge.schema.json')), true);
-    assert.equal(fs.existsSync(path.join(project, '.hive-config/fields/knowledge.yaml')), true);
+    assert.equal(fs.existsSync(path.join(project, '.hive-config/knowledge/schema.json')), true);
+    assert.equal(fs.existsSync(path.join(project, '.hive-config/knowledge/fields.yaml')), true);
     assert.match(result.stdout, /project configuration.*manually|manual.*project configuration/i);
     assert.match(result.stdout, /\.hive\/config-definitions|registry|phase/i);
   });
@@ -1203,19 +1274,19 @@ test('noninteractive conflict policies error, skip, and overwrite are explicit a
       if (policy === 'skip') {
         assert.equal(fs.readFileSync(integrationPath, 'utf8'), 'existing user instructions\n');
         assert.match(result.stdout, /incomplete|skipped/i);
-        assert.equal(fs.existsSync(path.join(project, '.hive-config/schema/knowledge.schema.json')), true);
+        assert.equal(fs.existsSync(path.join(project, '.hive-config/knowledge/schema.json')), true);
       } else if (policy === 'overwrite') {
         if (process.platform === 'win32') {
           assert.equal(fs.readFileSync(integrationPath, 'utf8'), 'existing user instructions\n');
           assert.match(result.stderr, /Windows.*ACL|ACL.*preserv/i);
-          assert.equal(fs.existsSync(path.join(project, '.hive-config/schema/knowledge.schema.json')), false);
+          assert.equal(fs.existsSync(path.join(project, '.hive-config/knowledge/schema.json')), false);
         } else {
           assert.notEqual(fs.readFileSync(integrationPath, 'utf8'), 'existing user instructions\n');
           assert.match(result.stdout, /overwritten/i);
         }
       } else {
         assert.equal(fs.readFileSync(integrationPath, 'utf8'), 'existing user instructions\n');
-        assert.equal(fs.existsSync(path.join(project, '.hive-config/schema/knowledge.schema.json')), false);
+        assert.equal(fs.existsSync(path.join(project, '.hive-config/knowledge/schema.json')), false);
       }
     });
   }
@@ -1347,8 +1418,8 @@ test('allowlisted npm package runs its executable with defaults and all integrat
     ], { cwd: project, encoding: 'utf8' });
 
     assert.equal(cliResult.status, 0, cliResult.stderr);
-    assert.equal(fs.existsSync(path.join(project, '.hive-config/schema/knowledge.schema.json')), true);
-    assert.equal(fs.existsSync(path.join(project, '.hive-config/fields/knowledge.yaml')), true);
+    assert.equal(fs.existsSync(path.join(project, '.hive-config/knowledge/schema.json')), true);
+    assert.equal(fs.existsSync(path.join(project, '.hive-config/knowledge/fields.yaml')), true);
     for (const destinations of Object.values(nativeDestinations)) {
       for (const destination of destinations) {
         assert.equal(fs.existsSync(path.join(project, destination)), true, destination);

@@ -557,7 +557,7 @@ scenario('example project phases and outputs are explicit', () => {
   const project = projectYaml('project.yaml').project;
   assert.equal(project.config_root, '.hive-config/');
   const requirement = projectYaml('phases/requirements/phase.yaml').phase;
-  const knowledge = projectYaml('phases/knowledge/phase.yaml').phase;
+  const knowledge = projectYaml('knowledge/phase.yaml').phase;
   assert.equal(requirement.master.output_path, 'master/requirements/{artifact_slug}/master.yaml');
   assert.equal(requirement.render.output_path, 'generated/requirements/{artifact_slug}.md');
   assert.equal(knowledge.master.format, 'json');
@@ -612,7 +612,7 @@ scenario('delta contract describes operation semantics', () => {
 });
 
 scenario('example delta policies are declarative and scoped', () => {
-  for (const [name, file] of [['requirement', 'phases/requirements/delta-policy.yaml'], ['knowledge', 'phases/knowledge/delta-policy.yaml']]) {
+  for (const [name, file] of [['requirement', 'phases/requirements/delta-policy.yaml'], ['knowledge', 'knowledge/delta-policy.yaml']]) {
     const policy = projectYaml(file).delta_policy;
     assert.equal(policy.target_artifact, name);
     assert.deepEqual(policy.allowed_operations, ['add', 'replace', 'remove']);
@@ -638,7 +638,7 @@ scenario('multi-target delta contract is scoped per target', () => {
 });
 
 scenario('example independent knowledge copies are not framework symlinks', () => {
-  const projectFile = projectRef('phases/knowledge/schema.json');
+  const projectFile = projectRef('knowledge/schema.json');
   const frameworkFile = path.join(ROOT, '.hive/defaults/knowledge.schema.json');
   assert.notEqual(projectFile, frameworkFile);
   assert.ok(!fs.lstatSync(projectFile).isSymbolicLink());
@@ -820,10 +820,10 @@ const staticContractFiles = [
   '.hive/skills/artifact/SKILL.md', '.hive/skills/getting-started/SKILL.md',
   '.hive/defaults/knowledge.schema.json', '.hive/defaults/knowledge-fields.yaml',
   '.hive/strategies/project-knowledge.yaml', '.hive-config/project.yaml',
-  '.hive-config/phases/requirements/phase.yaml', '.hive-config/phases/knowledge/phase.yaml',
-  '.hive-config/phases/requirements/fields.yaml', '.hive-config/phases/knowledge/fields.yaml',
-  '.hive-config/phases/requirements/delta-policy.yaml', '.hive-config/phases/knowledge/delta-policy.yaml',
-  '.hive-config/phases/requirements/template.md', '.hive-config/phases/knowledge/template.md',
+  '.hive-config/phases/requirements/phase.yaml', '.hive-config/knowledge/phase.yaml',
+  '.hive-config/phases/requirements/fields.yaml', '.hive-config/knowledge/fields.yaml',
+  '.hive-config/phases/requirements/delta-policy.yaml', '.hive-config/knowledge/delta-policy.yaml',
+  '.hive-config/phases/requirements/template.md', '.hive-config/knowledge/template.md',
   '.hive-config/shared/phase.yaml', '.hive-config/phases/getting-started/phase.yaml', 'tests/conformance.md',
 ];
 for (const relativePath of staticContractFiles) {

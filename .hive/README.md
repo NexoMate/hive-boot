@@ -30,7 +30,7 @@ npx github:cuongnm0808/hiveboot init --non-interactive --agents copilot,claude -
 
 The non-interactive default conflict policy is `error`: any differing planned file stops installation before files are written. `skip` preserves conflicts, installs other files, and warns that setup may be incomplete. `overwrite` explicitly replaces only differing planned files on Linux and macOS. On Windows, overwriting existing files is rejected because portable Node.js filesystem APIs cannot preserve their existing ACL during atomic replacement; installing new files remains supported. Identical files are left untouched. A selected agent's old integration file is removed only when its bytes exactly match the previous installer format. Interactive use asks separately for each eligible file; non-interactive use preserves and warns by default, while `--remove-legacy` opts in to removing exact matches. Modified, symlinked, or unsupported legacy paths are retained with a warning. The installer installs `.hive/`, independent copies of only the two knowledge defaults below, and two native wrapper skills per selected agent. It does not copy other project configuration, run onboarding, grant agent permissions, or guarantee an agent discovers or loads a wrapper. Configure project settings, phases, registries, and any other required project-owned configuration separately before onboarding. Manual installation remains supported.
 
-To enable knowledge onboarding, the installer can copy [knowledge.schema.json](defaults/knowledge.schema.json) to `.hive-config/schema/knowledge.schema.json` and [knowledge-fields.yaml](defaults/knowledge-fields.yaml) to `.hive-config/fields/knowledge.yaml`. Manual installation can copy these files to the same destinations. Create parent directories as needed; do not overwrite project edits. These are independent editable defaults, not a complete project configuration. Define the required phase, delta policy, template, project descriptor, and registries from the packaged catalog before use.
+To enable knowledge onboarding, the installer can copy [knowledge.schema.json](defaults/knowledge.schema.json) to `.hive-config/knowledge/schema.json` and [knowledge-fields.yaml](defaults/knowledge-fields.yaml) to `.hive-config/knowledge/fields.yaml`. Manual installation can copy these files to the same destinations. Create parent directories as needed; do not overwrite project edits. These are independent editable defaults, not a complete project configuration. Define the required knowledge phase configuration, delta policy, template, project descriptor, and registries from the packaged catalog before use.
 
 ## Project configuration
 
@@ -57,7 +57,9 @@ Keep shared field schemas and policies once in `.hive-config/shared/`. Phase `fi
 
 Use a phase-oriented config layout: each phase owns its components under
 `.hive-config/phases/<phase-name>/` (`phase.yaml`, `schema.json`, `fields.yaml`,
-`delta-policy.yaml`, `template.md`, optional `artifacts/`). Shared project-wide
+`delta-policy.yaml`, `template.md`, optional `artifacts/`). Put the project
+knowledge artifact configuration under `.hive-config/knowledge/`, at the same
+level as `.hive-config/phases/`, not inside it. Shared project-wide
 context lives under `.hive-config/shared/` and is stored separately from phase
 context (`master/context/shared.json` vs `master/context/phases/<phase>.json`).
 Each artifact declares its own output paths in `phase.yaml`.
