@@ -9,14 +9,14 @@ const { stdin, stdout, stderr } = require('node:process');
 const { createLegacyMigrationPlan, createManifest } = require('../installer/manifest.cjs');
 const { install } = require('../installer/install.cjs');
 
-const VALID_AGENTS = new Set(['copilot', 'claude', 'cursor', 'kiro']);
+const VALID_AGENTS = new Set(['copilot', 'claude', 'cursor', 'kiro', 'opencode']);
 const VALID_POLICIES = new Set(['error', 'skip', 'overwrite']);
 const HELP = `Usage:
   hive-boots init [options]
   hive-boots validate-checkpoint <checkpoint> --scope <scope> --run-id <id> --kind <artifact|context> [--workspace <path>]
 
 Options:
-  --agents <list>       Comma-separated agents: copilot,claude,cursor,kiro
+  --agents <list>       Comma-separated agents: copilot,claude,cursor,kiro,opencode
   --non-interactive     Disable prompts
   --on-conflict <mode>  error, skip, or overwrite
                         Non-interactive default: error
@@ -161,7 +161,7 @@ async function run(argv, dependencies = {}) {
     if (!agentIds) {
       if (options.nonInteractive) throw new Error('--agents is required with --non-interactive.');
       if (!isTTY) throw new Error('Interactive input requires a TTY; pass --agents and --non-interactive.');
-      agentIds = parseAgentList(await prompt('Select agents (comma-separated: copilot, claude, cursor, kiro): '));
+      agentIds = parseAgentList(await prompt('Select agents (comma-separated: copilot, claude, cursor, kiro, opencode): '));
     }
 
     if (!options.nonInteractive && !isTTY) {

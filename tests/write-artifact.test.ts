@@ -210,7 +210,16 @@ test('applyArtifacts rejects a symlinked parent escaping master', t => {
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'hive-write-artifact-outside-'));
   t.after(() => fs.rmSync(outside, { recursive: true, force: true }));
   const link = path.join(ws, 'master');
-  fs.symlinkSync(outside, link, 'dir');
+  try {
+    fs.symlinkSync(outside, link, process.platform === 'win32' ? 'junction' : 'dir');
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (['EACCES', 'EPERM', 'ENOTSUP'].includes(code ?? '')) {
+      t.skip(`symlink creation unavailable: ${code}`);
+      return;
+    }
+    throw error;
+  }
   const manifest = validManifest(ws);
   const file = manifestFile(ws, manifest);
 

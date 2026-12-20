@@ -8,6 +8,7 @@ const AGENT_SKILL_ROOTS = {
   claude: '.claude/skills',
   cursor: '.cursor/skills',
   kiro: '.kiro/skills',
+  opencode: '.opencode/skills',
 };
 
 const SKILLS = [
@@ -132,13 +133,15 @@ function createManifest(packageRoot, agentIds) {
 
 function createLegacyMigrationPlan(agentIds) {
   assertAgentIds(agentIds);
-  return agentIds.map((agentId) => ({
-    path: LEGACY_INTEGRATIONS[agentId].path,
-    content: Buffer.from(
-      `${LEGACY_INTEGRATIONS[agentId].header}${LEGACY_INSTRUCTION_BODY}`,
-      'utf8',
-    ),
-  }));
+  return agentIds
+    .filter((agentId) => Object.hasOwn(LEGACY_INTEGRATIONS, agentId))
+    .map((agentId) => ({
+      path: LEGACY_INTEGRATIONS[agentId].path,
+      content: Buffer.from(
+        `${LEGACY_INTEGRATIONS[agentId].header}${LEGACY_INSTRUCTION_BODY}`,
+        'utf8',
+      ),
+    }));
 }
 
 module.exports = { createLegacyMigrationPlan, createManifest };

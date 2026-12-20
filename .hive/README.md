@@ -12,7 +12,7 @@ The manifest summarizes framework files and their roles; it is not project confi
 
 ## Installation and setup
 
-Place `.hive/` in your project workspace and create a project-owned `.hive-config/`. The installer intentionally does not include project configuration examples or phases. Start from the packaged [catalog](config-definitions/catalog.yaml) and [invariants](config-definitions/invariants.yaml) to create the configuration your project needs. Select an adapter for [GitHub Copilot](adapters/github-copilot.md), [Claude](adapters/claude.md), [Cursor](adapters/cursor.md), or [Kiro](adapters/kiro.md); follow its manual invocation steps and verify access. The canonical `artifact` and `getting-started` skills remain under `.hive/skills/`. For selected agents the installer writes two thin native-format wrappers that point to those canonical skills; actual platform discovery and loading have not been verified.
+Place `.hive/` in your project workspace and create a project-owned `.hive-config/`. The installer intentionally does not include project configuration examples or phases. Start from the packaged [catalog](config-definitions/catalog.yaml) and [invariants](config-definitions/invariants.yaml) to create the configuration your project needs. Select an adapter for [GitHub Copilot](adapters/github-copilot.md), [Claude](adapters/claude.md), [Cursor](adapters/cursor.md), [Kiro](adapters/kiro.md), or [OpenCode](adapters/opencode.md); follow its manual invocation steps and verify access. The canonical `artifact` and `getting-started` skills remain under `.hive/skills/`. For selected agents the installer writes two thin native-format wrappers that point to those canonical skills; actual platform discovery and loading have not been verified.
 
 ### GitHub installer
 
@@ -50,6 +50,10 @@ within the selected config root. The project may customize these copies and
 the field sources, policies and criteria, without overriding framework safety
 invariants. Resolve each value from permitted evidence or one focused human
 question; do not invent values.
+
+During onboarding, `getting-started` proposes project-specific SDLC phases only after confirmation; examples such as requirements, design, implementation and testing are not mandatory. It does not create a getting-started phase-context master. Project workflow entries define dependencies, outputs, gates and acceptance; each confirmed phase gets its own artifact configuration.
+
+Keep shared field schemas and policies once in `.hive-config/shared/`. Phase `fields.yaml` files define phase-specific field policies. Use `meaning`, `quality_criteria` and `validation.semantic_rules` where needed; JSON Schema remains authoritative. Treat TDD as descriptive test-first guidance across implementation and testing, not as a separate phase by default. Submit config through the reviewed configuration proposal workflow; never write config directly.
 
 Use a phase-oriented config layout: each phase owns its components under
 `.hive-config/phases/<phase-name>/` (`phase.yaml`, `schema.json`, `fields.yaml`,

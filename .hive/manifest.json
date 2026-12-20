@@ -52,6 +52,11 @@
           "path": ".hive/adapters/kiro.md",
           "kind": "agent-adapter",
           "purpose": "Manual invocation and setup guidance for Kiro."
+        },
+        {
+          "path": ".hive/adapters/opencode.md",
+          "kind": "agent-adapter",
+          "purpose": "Manual invocation and setup guidance for OpenCode."
         }
       ]
     },

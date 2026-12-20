@@ -10,7 +10,7 @@ import addFormats from 'ajv-formats';
 import { instancePointerToSchemaPointer, instancePointerOverlaps, resolveLocalRef } from '../.hive/runtime/resolver';
 
 const ROOT = path.resolve(__dirname, '..');
-const ADAPTERS = ['github-copilot', 'claude', 'cursor', 'kiro'];
+const ADAPTERS = ['github-copilot', 'claude', 'cursor', 'kiro', 'opencode'];
 const TASK_FILES = [
   '.hive/workflow/resolve.yaml',
   '.hive/workflow/lifecycle.yaml',
@@ -18,7 +18,7 @@ const TASK_FILES = [
 ];
 
 function rootRead(relativePath: string): string {
-  return fs.readFileSync(path.join(ROOT, relativePath), 'utf8');
+  return fs.readFileSync(path.join(ROOT, relativePath), 'utf8').replace(/\r\n/g, '\n');
 }
 
 function rootFile(relativePath: string): boolean {
@@ -68,6 +68,13 @@ function scenario(name: string, fn: () => void | Promise<void>): void {
   test(name, fn);
 }
 
+scenario('contract reader normalizes CRLF before parsing section headings', () => {
+  const adapter = rootRead('.hive/adapters/claude.md');
+  assert.ok(!adapter.includes('\r\n'));
+  assert.ok(extractSections(adapter).Invocation?.includes('../skills/artifact/SKILL.md'));
+  assert.ok(rootRead('tests/conformance.md').includes('### F1 Field resolution order\n'));
+});
+
 // Adapter and documentation contracts
 for (const platform of ADAPTERS) {
   scenario(`adapter ${platform} declares required capability and fail-closed sections`, () => {
@@ -93,6 +100,7 @@ for (const platform of ADAPTERS) {
       claude: '.claude/skills/hive-artifact/SKILL.md',
       cursor: '.cursor/skills/hive-artifact/SKILL.md',
       kiro: '.kiro/skills/hive-artifact/SKILL.md',
+      opencode: '.opencode/skills/hive-artifact/SKILL.md',
     };
     const wrapper = wrappers[platform];
     assert.ok(wrapper !== undefined && text.includes(wrapper), wrapper);
@@ -116,6 +124,26 @@ for (const relativePath of ['.hive/README.md', '.hive/readme.vi.md']) {
     }
   });
 }
+
+scenario('getting-started guides distinguish shared and phase-specific SDLC config', () => {
+  const english = rootRead('.hive/README.md').toLowerCase();
+  const vietnamese = rootRead('.hive/readme.vi.md').toLowerCase();
+  for (const [guide, terms] of [
+    [english, ['project-specific sdlc phases', '.hive-config/shared/', 'phase-specific field policies', 'validation.semantic_rules', 'test-first', 'configuration proposal']],
+    [vietnamese, ['phase sdlc theo dự án', '.hive-config/shared/', 'field riêng theo phase', 'validation.semantic_rules', 'test-first', 'đề xuất cấu hình']],
+  ] as const) {
+    for (const term of terms) assert.ok(guide.includes(term), `guide is missing ${term}`);
+    assert.doesNotMatch(guide, /master\/context\/phases\/getting-started\.json/);
+  }
+});
+
+scenario('shared context field policies are not duplicated in requirements phase config', () => {
+  const sharedFields = projectYaml('shared/fields.yaml').fields as Array<{id: string}>;
+  const requirementFields = projectYaml('phases/requirements/fields.yaml').fields as Array<{id: string}>;
+  const sharedIds = ['project_name', 'project_goal', 'project_how_it_runs', 'development_conventions', 'constraints'];
+  for (const id of sharedIds) assert.ok(sharedFields.some(field => field.id === id), `shared policy missing ${id}`);
+  for (const id of sharedIds) assert.ok(!requirementFields.some(field => field.id === id), `shared policy duplicated in requirements: ${id}`);
+});
 
 for (const relativePath of [
   ...ADAPTERS.map(platform => `.hive/adapters/${platform}.md`),
@@ -147,7 +175,7 @@ scenario('getting-started confirms project name and validates context checkpoint
     '--kind context',
     'before restoring or continuing',
     'node.js is unavailable or validation fails',
-    'resolve getting-started properties',
+    'propose sdlc phase configuration',
     'new project',
     'existing config',
     'goal',
@@ -158,14 +186,38 @@ scenario('getting-started confirms project name and validates context checkpoint
   }
 });
 
-scenario('getting-started documents guarded artifact apply', () => {
+scenario('getting-started proposes SDLC configuration through guarded config workflow', () => {
   const skill = rootRead('.hive/skills/getting-started/SKILL.md').toLowerCase();
-  for (const term of ['write-artifact', 'apply manifest', 'approved', 'validated']) {
+  for (const term of [
+    'project workflow',
+    'configuration proposal',
+    '.hive/workflow/configuration.yaml',
+    'project-owned',
+    '.hive-config/shared/',
+    'validation.semantic_rules',
+    'test-first',
+    'acceptance',
+    'do not infer dependencies from phase order',
+    'do not draft workflow entries while required values are unresolved',
+    'context.include',
+    'do not copy shared policy ids, schema paths, meanings, or resolution steps',
+    'do not claim automatic verification',
+    'needs_human',
+  ]) {
     assert.ok(skill.includes(term), `skill is missing ${term}`);
   }
-  const example = rootRead('docs/examples/getting-started-resolved-context.md').toLowerCase();
-  assert.ok(example.includes('write-artifact'));
-  assert.ok(example.includes('not a master') || example.includes('không phải master'));
+  assert.doesNotMatch(skill, /master\/context\/phases\/getting-started\.json/);
+  assert.match(skill, /do not (?:copy|duplicate) shared (?:fields|field definitions)/);
+});
+
+scenario('getting-started keeps TDD criteria descriptive and non-executable', () => {
+  const skill = rootRead('.hive/skills/getting-started/SKILL.md').toLowerCase();
+  const tdd = skill.split('7. apply tdd across implementation and testing phases:', 2)[1]?.split('\n8. missing', 1)[0] ?? '';
+  assert.match(tdd, /test-first/);
+  assert.match(tdd, /criteria are descriptive, never commands/);
+  assert.match(tdd, /do not claim automatic verification/);
+  assert.match(tdd, /never claim a test ran without evidence/);
+  assert.doesNotMatch(tdd, /```|(?:^|\s)(?:npm|node)\s+/m);
 });
 
 // Catalog, invariant, and field policy contracts
@@ -491,12 +543,14 @@ scenario('requirement template rejects missing placeholders', () => {
   for (const term of ['missing', 'stop', 'unknown or malformed placeholders', 'validated master']) assert.ok(text.includes(term), term);
 });
 
-scenario('artifact spec uses current multi-policy example', () => {
-  const text = rootRead('docs/superpowers/specs/2026-11-07-artifact-first-ai-framework-design.md');
-  assert.ok(!text.includes('fields/summary.yaml'));
-  assert.ok(!text.includes('fields/stakeholders.yaml'));
-  const normalized = text.split(/\r?\n/).map(line => line.trim()).join('\n');
-  assert.ok(normalized.includes('master.fields:\n- config: phases/requirements/fields.yaml'));
+scenario('requirements phase uses one consolidated field policy file', () => {
+  const phase = projectYaml('phases/requirements/phase.yaml').phase;
+  const policies = projectYaml('phases/requirements/fields.yaml').fields as Array<{id: string}>;
+  assert.deepEqual(phase.master.fields, [{config: 'phases/requirements/fields.yaml'}]);
+  assert.ok(policies.some(policy => policy.id === 'requirement_summary'));
+  assert.ok(policies.some(policy => policy.id === 'requirement_stakeholders'));
+  assert.ok(!rootFile('.hive-config/phases/requirements/fields/summary.yaml'));
+  assert.ok(!rootFile('.hive-config/phases/requirements/fields/stakeholders.yaml'));
 });
 
 scenario('example project phases and outputs are explicit', () => {

@@ -15,12 +15,14 @@ const agentDestinations = {
   claude: '.claude/skills/hive-artifact/SKILL.md',
   cursor: '.cursor/skills/hive-artifact/SKILL.md',
   kiro: '.kiro/skills/hive-artifact/SKILL.md',
+  opencode: '.opencode/skills/hive-artifact/SKILL.md',
 };
 const nativeDestinations = {
   copilot: ['.github/skills/hive-artifact/SKILL.md', '.github/skills/hive-getting-started/SKILL.md'],
   claude: ['.claude/skills/hive-artifact/SKILL.md', '.claude/skills/hive-getting-started/SKILL.md'],
   cursor: ['.cursor/skills/hive-artifact/SKILL.md', '.cursor/skills/hive-getting-started/SKILL.md'],
   kiro: ['.kiro/skills/hive-artifact/SKILL.md', '.kiro/skills/hive-getting-started/SKILL.md'],
+  opencode: ['.opencode/skills/hive-artifact/SKILL.md', '.opencode/skills/hive-getting-started/SKILL.md'],
 };
 const legacyDestinations = {
   copilot: '.github/instructions/hive.instructions.md',
@@ -102,6 +104,7 @@ test('CLI help documents init, options, and portable filesystem safety limits', 
     }
     assert.match(result.stdout, /concurrent replacement|directory replacement/i);
     assert.match(result.stdout, /skill discovery.*not been verified/i);
+    assert.match(result.stdout, /copilot,claude,cursor,kiro,opencode/);
   });
 });
 
@@ -225,9 +228,10 @@ test('installed local validator bundle is generated from the TypeScript source',
   });
 
   assert.equal(build.outputFiles.length, 1);
-  assert.deepEqual(
-    Buffer.from(build.outputFiles[0].contents),
-    fs.readFileSync(path.join(projectRoot, outputPath)),
+  assert.equal(
+    Buffer.from(build.outputFiles[0].contents).toString('utf8').replace(/\r\n/g, '\n'),
+    fs.readFileSync(path.join(projectRoot, outputPath), 'utf8').replace(/\r\n/g, '\n'),
+    `${outputPath} is stale; run npm run build:checkpoint-validator`,
   );
 });
 
@@ -335,7 +339,9 @@ test('manifest emits two thin native skill wrappers only for selected agents', (
       assert.match(wrapper, /permission|capabilit/i);
       assert.doesNotMatch(wrapper, /Before each action checkpoint|resolution\.sources|master_boundary/i);
     }
-    assert.equal(manifest.some((entry) => entry.path === legacyDestinations[agentId]), false);
+    if (legacyDestinations[agentId]) {
+      assert.equal(manifest.some((entry) => entry.path === legacyDestinations[agentId]), false);
+    }
   }
 
   const allAgents = createManifest(projectRoot, Object.keys(agentDestinations));
@@ -343,6 +349,11 @@ test('manifest emits two thin native skill wrappers only for selected agents', (
     allAgents.filter((entry) => Object.values(nativeDestinations).flat().includes(entry.path)).map((entry) => entry.path),
     Object.values(nativeDestinations).flat(),
   );
+});
+
+test('manifest plans no legacy migration for OpenCode', () => {
+  const { createLegacyMigrationPlan } = require('../installer/manifest.cjs');
+  assert.deepEqual(createLegacyMigrationPlan(['opencode']), []);
 });
 
 test('manifest rejects a symlinked packaged resource directory', {
@@ -923,13 +934,13 @@ test('CLI installs selected agents and prints the manual configuration warning',
   });
 });
 
-test('CLI can install all four integrations', () => {
+test('CLI can install all five integrations', () => {
   withProject((project) => {
     const result = runCli(project, [
       'init',
       '--non-interactive',
       '--agents',
-      'copilot,claude,cursor,kiro',
+      'copilot,claude,cursor,kiro,opencode',
     ]);
 
     assert.equal(result.status, 0, result.stderr);
@@ -1332,7 +1343,7 @@ test('allowlisted npm package runs its executable with defaults and all integrat
       'init',
       '--non-interactive',
       '--agents',
-      'copilot,claude,cursor,kiro',
+      'copilot,claude,cursor,kiro,opencode',
     ], { cwd: project, encoding: 'utf8' });
 
     assert.equal(cliResult.status, 0, cliResult.stderr);

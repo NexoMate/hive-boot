@@ -45,6 +45,19 @@ test('bootstrap references project-editable schema and allowed-source policies',
   }
 });
 
+test('bootstrap guidance keeps shared fields separate from SDLC phase semantics', () => {
+  const config = parse('config-definitions/config.yaml');
+  const guidance = (config.bootstrap as string[]).join('\n').toLowerCase();
+  for (const term of [
+    'project-specific sdlc phases',
+    'shared field policies',
+    'phase-specific field semantics',
+    'validation.semantic_rules',
+    'test-first',
+    'do not infer dependencies from phase order',
+  ]) assert.ok(guidance.includes(term), term);
+});
+
 test('existing knowledge defaults map to real schema nodes and have no same-node overlaps', () => {
   const definition = JSON.parse(read('defaults/knowledge.schema.json'));
   const fields = parse('defaults/knowledge-fields.yaml').fields as { schema_path: string }[];
@@ -255,6 +268,14 @@ test('existing artifact-only project can explicitly propose workflow opt-in', ()
     assert.match(contract, /project\.workflow/);
     assert.match(contract, /preserv(?:e|ing) (?:existing |untouched )/i);
   }
+});
+
+test('getting-started blocks invalid existing config before proposing changes', () => {
+  const onboarding = read('skills/getting-started/SKILL.md');
+  assert.match(onboarding, /invalid .* descriptor.*workflow.*schema.*policy.*registry.*reference/i);
+  assert.match(onboarding, /stop and ask .* before proposing/i);
+  assert.match(onboarding, /never silently repair|do not repair/i);
+  assert.match(onboarding, /never treat invalid config as absent|do not treat invalid config as absent/i);
 });
 
 test('configuration resolution retains saved clarification for its blocked field without granting sources', () => {
